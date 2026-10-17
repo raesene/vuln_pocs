@@ -28,6 +28,7 @@ kernel vulnerabilities, used for demos and educational purposes.
 * **CVE-2026-46333** — `__ptrace_may_access()` logic bug: credential disclosure (host `/etc/shadow`, SSH host keys) and container breakout via `pidfd_getfd()`.
 * **CVE-2026-53362** — IPv6 `fraggap` overflow into `skb_shared_info` → pipe page UAF → Dirty-Pagetable → `core_pattern` root shell.
 * **CVE-2026-64531** — OVSwrap: Open vSwitch action-parser 16-bit integer wraparound enables unprivileged container breakout.
+* **CVE-2026-64564** — SCTPhantom: SCTP ASCONF `DEL-IP` transport use-after-free (an ~18-year-old bug); full LPE to root via a fake `sctp_transport`/`sctp_af` object graph and `commit_creds`.
 * **CVE-2026-80844** — DirtyAH6: IPv6 IPsec AH out-of-bounds read/write local privilege escalation.
 * **CVE-2026-81000** — TUNderflow: TUN/TAP receive-headroom underflow reached via the Open vSwitch datapath (LPE).
 * **fragnesia** — ESP-in-TCP page-cache corruption container breakout (deterministic byte flips in spliced pages).

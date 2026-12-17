@@ -26,10 +26,11 @@ kernel vulnerabilities, used for demos and educational purposes.
 * **CVE-2026-46243** — CIFSwitch: CIFS/keyrings LPE; container breakout via root-run `cifs.upcall` loading attacker-controlled NSS libraries.
 * **CVE-2026-46331** — PeditCow: `tc` pedit range-validation bug gives a deterministic page-cache write and container breakout.
 * **CVE-2026-46333** — `__ptrace_may_access()` logic bug: credential disclosure (host `/etc/shadow`, SSH host keys) and container breakout via `pidfd_getfd()`.
-* **CVE-2026-53362** — IPv6 `fraggap` overflow into `skb_shared_info` → pipe page UAF → Dirty-Pagetable → `core_pattern` root shell.
+* **CVE-2026-53362** — IPv6 `fraggap` overflow into `skb_shared_info` → pipe page UAF → Dirty-Pagetable → `core_pattern` root shell; `poc/` restores the 4/5-level port and adds a `--vdso` variant that overwrites the namespace-shared vDSO.
 * **CVE-2026-64531** — OVSwrap: Open vSwitch action-parser 16-bit integer wraparound enables unprivileged container breakout.
 * **CVE-2026-64564** — SCTPhantom: SCTP ASCONF `DEL-IP` transport use-after-free (an ~18-year-old bug); full LPE to root via a fake `sctp_transport`/`sctp_af` object graph and `commit_creds`.
 * **CVE-2026-126533** — garbage collector token disclosure: a crafted `ownerReferences[].name` turns the GC's owner lookup into a proxied request, and client-go re-attaches the GC's bearer token when its own 302 is followed. A namespace-scoped Role that can only create ConfigMaps/Pods is enough to obtain `system:serviceaccount:kube-system:generic-garbage-collector` (read/write everything, including all Secrets).
+* **CVE-2026-145930** — DirtyWrap: kTLS `sk_msg` copy-cursor wrap gives a deterministic page-cache write; unprivileged container breakout via read-only bind/hostPath mounts.
 * **CVE-2026-124275** — `client-go/util/jsonpath` data race: a CRD `additionalPrinterColumns[].jsonPath` that drives `range` shares one parsed template across every Table request, tearing `parser.Root.Nodes`; a CRD-writer crashes (or, on some builds/architectures, can confuse the `Node` interface for code execution in) `kube-apiserver`.
 * **CVE-2026-80844** — DirtyAH6: IPv6 IPsec AH out-of-bounds read/write local privilege escalation.
 * **CVE-2026-81000** — TUNderflow: TUN/TAP receive-headroom underflow reached via the Open vSwitch datapath (LPE).

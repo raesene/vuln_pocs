@@ -1,0 +1,26 @@
+Warning: Permanently added '172.16.0.3' (ED25519) to the list of known hosts.
+===IP6FRAG-KERNEL-MAPS===
+AT_SYSINFO_EHDR=0x7efdf3af3000 pfn=0
+-- maps: 2 system VMAs
+   [vvar]         00007efdf3aef000-00007efdf3af3000 r--p pfn=0
+   [vdso]         00007efdf3af3000-00007efdf3af5000 r-xp pfn=0
+child status: exit 0
+===ARCH===
+original vdso=0x7f365b471000 pfn=0
+arch_prctl(ARCH_MAP_VDSO_64, 0x7f0000000000) = 8192 errno=0 (Success)
+relocated text @0x7f0000004000 = 7f 45 4c 46
+-- after-arch: 2 system VMAs
+   [vvar]         00007f0000000000-00007f0000004000 r--p pfn=0
+   [vdso]         00007f0000004000-00007f0000006000 r-xp pfn=0x2542
+child status: exit 0
+===INTO===
+region=0x7f2000000000-0x7f2000200000 target=0x7f2000008000 vdso=0x7f6d34402000 vdso_pfn=0
+target pfn before=0x7fd6 (anon page)
+mremap -> 0x7f2000008000 errno=0 (Success)
+after fault: target pfn=0x2542 text=7f 45 4c 46
+neighbour before=41 after=41 (expect 41 41)
+-- into: 3 system VMAs
+   [vdso]         00007f2000008000-00007f200000a000 r-xp pfn=0x2542
+   [vdso]         00007f200000a000-00007f2000200000 rw-p pfn=0x7e19
+   [vvar]         00007f6d343fe000-00007f6d34402000 r--p pfn=0
+child status: exit 0

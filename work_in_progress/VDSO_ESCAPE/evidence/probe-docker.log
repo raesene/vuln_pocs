@@ -1,0 +1,12 @@
+Warning: Permanently added '172.16.0.2' (ED25519) to the list of known hosts.
+region=0x7f2000000000-0x7f2000200000 target=0x7f2000008000 vdso=0x7f0b6d601000 vdso_pfn=0
+target pfn before=0 (anon page)
+mremap -> 0x7f2000008000 errno=0 (Success)
+after fault: target pfn=0 text=7f 45 4c 46
+neighbour before=41 after=41 (expect 41 41)
+-- into: 4 system VMAs
+   [vvar]         00007f0b6d5fd000-00007f0b6d601000 r--p pfn=0
+   [vvar]         00007f2000000000-00007f2000008000 rw-p pfn=0
+   [vdso]         00007f2000008000-00007f200000a000 r-xp pfn=0
+   [vdso]         00007f200000a000-00007f2000200000 rw-p pfn=0
+child status: exit 0

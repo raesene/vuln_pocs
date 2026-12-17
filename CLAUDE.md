@@ -118,6 +118,48 @@ ENTRYPOINT ["/exploit"]
 - **SMAP and ZERO_SIZE_PTR**: `ZERO_SIZE_PTR` (address 16) is a userspace address — SMAP blocks kernel code from dereferencing it. Use physmap (kernel direct-map) addresses instead when the kernel needs to read/write through attacker-supplied pointers
 - **Firecracker VM testing**: Use `vmm console <vm> --follow=false --full` to capture serial console output including kernel panics. Set `panic=0` + `panic_on_oops=1` at runtime so the VM halts on crash without rebooting
 
+## vDSO Escape Technique (Phrack #73)
+
+Reference: <https://phrack.org/issues/73/escaping-from-a-docker-container-through-vdso>.
+The vDSO is mapped read-only into every process but its **physical page is shared across
+namespaces**, so it is a page-table primitive's ideal target: no host file, no kernel
+global, no KASLR/`vdso_image_64` lookup. Reclaim a leaf PTE page, point a controlled VA
+at it, `mremap(MREMAP_FIXED)` or `arch_prctl(ARCH_MAP_VDSO_64)` the vDSO into that VA,
+fault it in, flip the PTE R/W bit, overwrite the vDSO code.
+
+**Kernel-config findings on our vmm kernels** (`security-kernel`/`ip6frag-kernel`
+6.12.87, `vmmhost` AMD Zen 2, 4-level paging):
+
+- `arch_prctl(ARCH_MAP_VDSO_64)` needs `CONFIG_CHECKPOINT_RESTORE`. `ip6frag-kernel`
+  has it (returns 8192); `security-kernel` does not (`EINVAL`). **`mremap` works on
+  both** and is the portable path; `CONFIG_MSEAL_SYSTEM_MAPPINGS` is off.
+- `mremap` works unprivileged inside default Docker (`--cap-drop=ALL -u 1000:1000`).
+- `mprotect(PROT_WRITE)` on the vDSO fails `EINVAL`; the PTE flip is genuinely needed.
+- The vDSO text is **2 pages**; fault and flip **both** PTEs (the code cave and the ELF
+  section table are in the second page).
+- After `mremap`, libc's cached vDSO pointers are stale; avoid libc vDSO users in the
+  exploit afterwards.
+
+**Cave placement:** do not use "end of `.text`" from symbol sizes. On 6.12.87
+`__vdso_getrandom` has cold code past its `st_size`; a cave at 0x1390 overwrote it and
+crashed every Go process (including `docker`). Use the padding after **all** ELF
+sections/section headers (0x1a20 on this image). Patch **one** low-traffic entry
+(`__vdso_getcpu`) with a 5-byte `jmp`, keep/restore the original bytes; patching two
+adjacent entries overlaps them and lands mid-instruction. Modern glibc's
+`sched_getcpu()` may use rseq, not the vDSO, so the victim should parse the vDSO ELF and
+call the symbol directly.
+
+**Repo implementations:**
+- `CVE-2026-53362/poc/` — restored **4-level port** of the working fraggap
+  Dirty-Pagetable chain (the old `exploit/` dir was swallowed by the `exploit` gitignore
+  pattern) plus `--vdso`. `vdso_tool.{c,h}` is the reusable relocation/symbol/cave/patch
+  helper, `vdso_payload.S` the 115-byte PIC payload, `vdso_victim.c` the root process.
+  Verified host and unprivileged-container escapes on `ip6frag-kernel`.
+- `work_in_progress/CVE-2026-74469/poc/vdso_phys.h` — vDSO scanner/patcher for a 2 MiB
+  physical-memory window; enable DiagSpill with `DIAGSPILL_VDSO=1`. Blocked by the same
+  overflow-placement issue, not by the vDSO code (`vdso_phys_test.c` PASS).
+- Full assessment/evidence: `work_in_progress/VDSO_ESCAPE/README.md`.
+
 ## Cross-Cache Exploitation Lessons (CVE-2026-46242)
 
 - **SLAB_TYPESAFE_BY_RCU** on filp slab requires TWO RCU grace periods before a page reaches the buddy allocator — factor this into cross-cache reclamation timing
